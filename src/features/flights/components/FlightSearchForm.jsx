@@ -4,7 +4,7 @@ import flatpickr from 'flatpickr';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'flatpickr/dist/flatpickr.min.css';
 import { useNavigate } from 'react-router-dom';
-import { getAirports } from '../services/API';
+import { getAirports } from '../api/flightsApi';
 
 const FlightSearchForm = () => {
   const [searchParams, setSearchParams] = useState({

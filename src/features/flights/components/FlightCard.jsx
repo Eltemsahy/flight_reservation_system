@@ -1,7 +1,8 @@
 import React from 'react';
 import { format, formatDuration, intervalToDuration } from 'date-fns';
 import { Alert, Button, Form, Modal } from 'react-bootstrap';
-import { createPassenger, createReservation, getAvailableSeats, getPassengers } from '../services/API';
+import { createPassenger, createReservation, getPassengers } from '../../booking/api/bookingApi';
+import { getAvailableSeats } from '../api/flightsApi';
 
 const FlightCard = ({ flight }) => {
   const [showBooking, setShowBooking] = React.useState(false);

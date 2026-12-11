@@ -1,6 +1,7 @@
 import { React, useState, useEffect } from 'react';
-import Navbar from "../components/Navbar";
-import { cancelReservation, getMyFlights, logoutUser } from '../services/API';
+import Navbar from "../../../shared/components/Navbar";
+import { cancelReservation, getMyFlights } from '../api/reservationsApi';
+import { logoutUser } from '../../auth/api/authApi';
 
 const ReservedFlights = () => {
   const [flights, setFlights] = useState([]);

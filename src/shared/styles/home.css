@@ -21,7 +21,7 @@ body{
   margin: auto 30px;
   padding-left: 3%;
   border-radius: 20px;
-  background-image: url(public/mountain-landscape-nature-trees-lake-scenery-2-4K.jpg);
+  background-image: url("/mountain-landscape-nature-trees-lake-scenery-2-4K.jpg");
   /* background-image: url("luffys-resolve-under-the-night-sky_800.gif"); */
   /* background-position: center; */
   background-size: cover;

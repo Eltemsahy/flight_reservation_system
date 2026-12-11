@@ -17,11 +17,11 @@ A flight reservation application with a React frontend and a PostgreSQL database
 
 ### Frontend
 
-- React 18
+- React 19
 - Vite (build tool)
 - React Router (routing)
 - Axios (API calls)
-- CSS Modules
+- CSS and Bootstrap
 
 ### Backend
 
@@ -33,7 +33,7 @@ A flight reservation application with a React frontend and a PostgreSQL database
 
 - PostgreSQL 16+
 - PostgREST 12.2.3 (Windows x64 release)
-- Node.js 16+
+- Node.js 20+
 - npm or yarn
 
 ## Installation
@@ -60,6 +60,41 @@ A flight reservation application with a React frontend and a PostgreSQL database
    ```
 
    The frontend uses `http://localhost:3000` by default. Set `VITE_POSTGREST_URL` in a local Vite environment file if PostgREST is hosted elsewhere.
+
+## Architecture
+
+The frontend is organized by product feature under `src/features/`, with shared
+API infrastructure, components, constants and styles under `src/shared/`.
+Feature API modules depend on the shared Axios client; UI components should use
+their feature's API module rather than calling PostgREST directly.
+
+PostgreSQL and PostgREST remain the running backend. The JavaScript folders in
+`Backend/application/` are scaffolding for a future modular application layer;
+they are not currently started by the project. Keep payment-provider,
+notification, and flight-data integrations on that server-side boundary. Never
+put provider secrets or direct provider calls in the Vite frontend.
+
+Flight search and Admin Panel lists use PostgREST `limit`/`offset` pagination.
+The UI fetches one extra row to determine whether a next page is available.
+
+### Future TypeScript Migration
+
+The frontend is currently JavaScript. If the project continues to grow, migrate
+incrementally rather than rewriting it all at once:
+
+1. Add TypeScript with JavaScript support enabled so `.js`/`.jsx` and
+   `.ts`/`.tsx` can coexist during the transition.
+2. Start with shared API code and define types for flight, passenger,
+   reservation, and pagination data.
+3. Convert feature modules and UI components a feature at a time, tightening
+   compiler checks as coverage improves.
+4. Add focused tests for booking and pagination as those areas are migrated.
+
+Keep SQL, CSS, and static assets unchanged. TypeScript checks compile-time
+contracts; it does not validate PostgREST responses at runtime. For stronger
+API guarantees, generate or maintain types from the database/API schema and
+consider runtime validation at important boundaries. The future
+`Backend/application/` scaffold has no JavaScript implementation to migrate yet.
 
 ## Running the Application
 
@@ -105,6 +140,10 @@ The application uses the following main entities:
 ```
 flight-reservation-app/
 ├── Backend/
+│   ├── application/
+│   │   ├── src/modules/       # Future domain modules
+│   │   ├── src/integrations/  # Payment, notification and flight-data adapters
+│   │   └── tests/             # Future application-layer tests
 │   ├── docker-compose.yml   # Optional PostgreSQL + PostgREST containers
 │   ├── postgrest.conf.example # Native PostgREST settings
 │   ├── 01_init.sql          # Roles and schemas
@@ -113,13 +152,32 @@ flight-reservation-app/
 │   ├── 04_security.sql      # Grants and row-level security
 │   └── 05_seed.sql          # Initial reference data
 ├── src/
-│   ├── components/          # React components
-│   ├── pages/               # Application pages
-│   ├── services/            # API services
-│   └── assets/              # Static assets
+│   ├── features/            # auth, flights, booking, reservations, admin, home
+│   ├── shared/              # API client, reusable UI, constants and styles
+│   ├── assets/              # Static assets
+│   ├── App.jsx              # Route composition
+│   └── main.jsx             # Frontend entry point
+├── tests/
+│   ├── unit/                # Test scaffold; no tests added yet
+│   └── integration/         # Test scaffold; no tests added yet
+├── .github/workflows/ci.yml # Lint, test and production build
 ├── public/                  # Public assets
 └── package.json             # Frontend dependencies
 ```
+
+## Checks and Tests
+
+Run the frontend checks from the project root:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+The test command uses Node's built-in test runner. Unit and integration test
+folders are in place, but no test cases have been added yet. GitHub Actions runs
+these checks on pushes and pull requests.
 
 ## Contributing
 

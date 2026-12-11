@@ -1,9 +1,12 @@
 // AdminPanel.jsx
 import React, { useState, useEffect } from 'react';
 import { Tab, Tabs, Table, Button, Modal, Form, Alert } from 'react-bootstrap';
-import { api } from '../services/API';
+import { listAdminResource, createAdminResource, updateAdminResource, deleteAdminResource, createAdminUser } from '../api/adminApi';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import Navbar from '../components/Navbar';
+import Navbar from '../../../shared/components/Navbar';
+import Pagination from '../../../shared/components/Pagination';
+import { ADMIN_PAGE_SIZE } from '../../../shared/constants/pagination';
+import { entityConfig } from '../config/entityConfig';
 
 const AdminPanel = () => {
   const [activeTab, setActiveTab] = useState('countries');
@@ -11,69 +14,47 @@ const AdminPanel = () => {
   const [modalData, setModalData] = useState({});
   const [formData, setFormData] = useState({});
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-
-  const entityConfig = {
-    countries: {
-      fields: ['code', 'name', 'continent', 'official_language', 'is_schengen_zone_member'],
-      required: ['code', 'name'],
-      endpoint: '/countries'
-    },
-    airports: {
-      fields: ['code', 'name', 'location', 'country_code', 'number_of_terminals'],
-      required: ['code', 'name', 'country_code'],
-      endpoint: '/airports'
-    },
-    airlines: {
-      fields: ['name', 'iata_code', 'icao_code', 'headquarters', 'year_founded', 'base_airport_code'],
-      required: ['name', 'iata_code', 'icao_code', 'base_airport_code'],
-      endpoint: '/airlines'
-    },
-    flights: {
-      fields: ['flight_number', 'departure_code', 'destination_code', 'departure_time', 
-               'arrival_time', 'total_seats', 'gate', 'terminal', 'airline_id', 'days_of_operation'],
-      required: ['flight_number', 'departure_code', 'destination_code', 'departure_time', 'arrival_time'],
-      endpoint: '/flights'
-    },
-    passengers: {
-      fields: ['name', 'national_id', 'email', 'phone_number', 'nationality', 'is_vip', 
-               'address', 'date_of_birth', 'passport_number', 'gender', 'frequent_flyer_number'],
-      required: ['name', 'national_id', 'email', 'phone_number', 'nationality'],
-      endpoint: '/passengers'
-    },
-    promotions: {
-      fields: ['promo_id', 'description', 'discount_percentage', 'start_date', 'end_date', 
-               'promo_code', 'min_purchase', 'max_discount', 'usage_limit'],
-      required: ['promo_id', 'description', 'discount_percentage', 'start_date', 'end_date'],
-      endpoint: '/promotions'
-    },
-    users: {
-      fields: ['username', 'email', 'role', 'is_active'],
-      required: ['username', 'email'],
-      endpoint: '/users'
-    }
-  };
+  const [page, setPage] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (activeTab !== 'users') {
-      setSearchTerm('');
-    }
-    fetchItems();
-  }, [activeTab, searchTerm]);
+    let isCurrentRequest = true;
 
-  const fetchItems = async () => {
-    try {
-      const params = activeTab === 'users' && searchTerm
-        ? { or: `(username.ilike.*${searchTerm}*,email.ilike.*${searchTerm}*)`, limit: 100 }
-        : {};
-      const response = await api.get(entityConfig[activeTab].endpoint, { params });
-      setItems(response.data);
-    } catch (err) {
-      setError(`Failed to fetch ${activeTab}: ${err.response?.data?.detail || err.message}`);
-    }
-  };
+    const fetchItems = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = {
+          limit: ADMIN_PAGE_SIZE + 1,
+          offset: page * ADMIN_PAGE_SIZE,
+        };
+        if (activeTab === 'users' && searchTerm) {
+          params.or = `(username.ilike.*${searchTerm}*,email.ilike.*${searchTerm}*)`;
+        }
+        const response = await listAdminResource(entityConfig[activeTab].endpoint, params);
+        if (!isCurrentRequest) return;
+        setItems(response.data.slice(0, ADMIN_PAGE_SIZE));
+        setHasNextPage(response.data.length > ADMIN_PAGE_SIZE);
+      } catch (err) {
+        if (!isCurrentRequest) return;
+        setItems([]);
+        setHasNextPage(false);
+        setError(`Failed to fetch ${activeTab}: ${err.message}`);
+      } finally {
+        if (isCurrentRequest) setLoading(false);
+      }
+    };
+
+    fetchItems();
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [activeTab, searchTerm, page, reloadKey]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -164,7 +145,7 @@ const AdminPanel = () => {
           : 'id';
       const identifier = modalData[identifierField];
       if (activeTab === 'users' && !identifier) {
-        await api.post('/rpc/admin_create_user', {
+        await createAdminUser({
           username: dataToSend.username,
           email: dataToSend.email,
           password: formData.password,
@@ -173,17 +154,13 @@ const AdminPanel = () => {
         setSuccess('User created successfully');
       } else if (identifier) {
         if (activeTab === 'users') delete dataToSend.password;
-        await api.patch(entityConfig[activeTab].endpoint, dataToSend, {
-          params: { [identifierField]: `eq.${identifier}` },
-        });
+        await updateAdminResource(entityConfig[activeTab].endpoint, identifierField, identifier, dataToSend);
         setSuccess(`${activeTab.slice(0, -1)} updated successfully`);
       } else {
-        await api.post(entityConfig[activeTab].endpoint, dataToSend, {
-          headers: { Prefer: 'return=representation' },
-        });
+        await createAdminResource(entityConfig[activeTab].endpoint, dataToSend);
         setSuccess(`${activeTab.slice(0, -1)} created successfully`);
       }
-      fetchItems();
+      setReloadKey((currentKey) => currentKey + 1);
       setShowModal(false);
     } catch (err) {
         setError(`Operation failed: ${err.response?.data?.message || err.response?.data?.details || err.message}`);
@@ -206,11 +183,9 @@ const AdminPanel = () => {
           : activeTab === 'promotions'
             ? 'promo_id'
             : 'id';
-        await api.delete(entityConfig[activeTab].endpoint, {
-          params: { [identifierField]: `eq.${item[identifierField]}` },
-        });
+        await deleteAdminResource(entityConfig[activeTab].endpoint, identifierField, item[identifierField]);
         setSuccess(`${activeTab.slice(0, -1)} deleted successfully`);
-        fetchItems();
+        setReloadKey((currentKey) => currentKey + 1);
       } catch (err) {
         setError(`Delete failed: ${err.response?.data?.detail || err.message}`);
       }
@@ -224,6 +199,7 @@ const AdminPanel = () => {
   };
 
   const renderTable = () => {
+    if (loading) return <p>Loading {activeTab}...</p>;
     if (!items.length) return <p>No {activeTab} found</p>;
 
     return (
@@ -362,7 +338,12 @@ const AdminPanel = () => {
 
       <Tabs
         activeKey={activeTab}
-        onSelect={(k) => setActiveTab(k)}
+        onSelect={(key) => {
+          if (!key) return;
+          setActiveTab(key);
+          setPage(0);
+          if (key !== 'users') setSearchTerm('');
+        }}
         className="mb-3"
       >
         <Tab eventKey="countries" title="Countries">
@@ -405,7 +386,10 @@ const AdminPanel = () => {
               type="text"
               placeholder="Search by username or email"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setPage(0);
+              }}
             />
           </Form.Group>
           {renderTable()}
@@ -418,6 +402,15 @@ const AdminPanel = () => {
         </Tab>
       </Tabs>
 
+      {!loading && (items.length > 0 || page > 0) && (
+        <Pagination
+          page={page}
+          hasPrevious={page > 0}
+          hasNext={hasNextPage}
+          onPrevious={() => setPage((currentPage) => currentPage - 1)}
+          onNext={() => setPage((currentPage) => currentPage + 1)}
+        />
+      )}
       {renderModal()}
     </div>
   );

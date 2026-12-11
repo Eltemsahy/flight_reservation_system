@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Dropdown, Offcanvas, Button, Modal, Alert, Tabs, Tab, Form } from 'react-bootstrap';
 import * as formik from 'formik';
 import * as yup from 'yup';
-import { loginUser, registerUser, getUserProfile, logoutUser } from '../services/API';
+import { loginUser, registerUser, getUserProfile, logoutUser } from '../../features/auth/api/authApi';
 
 const Navbar = () => {
   // State management
