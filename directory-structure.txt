@@ -1,0 +1,192 @@
+flight reservation system/
+|
++-- flight-reservation-app/
+|   |
+|   +-- .git/
+|   |   `-- Local Git repository metadata and version history.
+|   |
+|   +-- .github/
+|   |   `-- workflows/
+|   |       `-- ci.yml - Runs linting, tests, and the production build.
+|   |
+|   +-- .gitignore - Lists files and folders that Git should not track.
+|   |
+|   +-- Backend/
+|   |   |
+|   |   +-- .env.local - Local database and JWT secrets; keep private.
+|   |   +-- 01_init.sql - Creates database roles and schemas.
+|   |   +-- 02_tables.sql - Defines tables, keys, and constraints.
+|   |   +-- 03_functions.sql - Defines SQL functions and RPC business logic.
+|   |   +-- 04_security.sql - Defines grants and row-level security policies.
+|   |   +-- 05_seed.sql - Inserts initial reference and sample data.
+|   |   +-- README.md - Documents native Windows and Docker backend setup.
+|   |   +-- docker-compose.yml - Runs PostgreSQL and PostgREST in containers.
+|   |   +-- postgrest.conf.example - Example PostgREST server configuration.
+|   |   |
+|   |   `-- application/
+|   |       |
+|   |       +-- README.md - Documents the future application-server architecture.
+|   |       |
+|   |       +-- src/
+|   |       |   |
+|   |       |   +-- modules/
+|   |       |   |   +-- admin/.gitkeep - Placeholder for future admin workflows.
+|   |       |   |   +-- auth/.gitkeep - Placeholder for future authentication workflows.
+|   |       |   |   +-- bookings/.gitkeep - Placeholder for future booking workflows.
+|   |       |   |   +-- flights/.gitkeep - Placeholder for future flight workflows.
+|   |       |   |   `-- reservations/.gitkeep - Placeholder for future reservation workflows.
+|   |       |   |
+|   |       |   `-- integrations/
+|   |       |       +-- flight-data/providers/.gitkeep - Placeholder for flight-data adapters.
+|   |       |       +-- notifications/providers/.gitkeep - Placeholder for notification adapters.
+|   |       |       `-- payments/providers/.gitkeep - Placeholder for payment provider adapters.
+|   |       |
+|   |       `-- tests/
+|   |           +-- unit/.gitkeep - Placeholder for application unit tests.
+|   |           `-- integration/.gitkeep - Placeholder for application integration tests.
+|   |
+|   +-- dist/
+|   |   |
+|   |   +-- index.html - Generated production HTML entry document.
+|   |   +-- vite.svg - Generated Vite logo asset.
+|   |   +-- mountain-landscape-nature-trees-lake-scenery-2-4K.jpg - Built landscape image.
+|   |   +-- nature-cloud-ocean-cliff-landscape-city-ultrahd-4k-hd-background-wallpaper-preview.jpg - Built public landscape image.
+|   |   +-- the_old_hunter.jpg - Built themed image.
+|   |   `-- assets/
+|   |       +-- index-C2I8s3hn.css - Generated production stylesheet.
+|   |       +-- index-e8R8Hte3.js - Generated production JavaScript bundle.
+|   |       +-- bootstrap-icons-BOrJxbIo.woff - Generated Bootstrap Icons font.
+|   |       +-- bootstrap-icons-BtvjY1KL.woff2 - Generated Bootstrap Icons font.
+|   |       +-- fa-brands-400-D1LuMI3I.ttf - Generated Font Awesome brand font.
+|   |       +-- fa-brands-400-D_cYUPeE.woff2 - Generated Font Awesome brand font.
+|   |       +-- fa-regular-400-DZaxPHgR.ttf - Generated Font Awesome regular font.
+|   |       +-- fa-regular-400-BjRzuEpd.woff2 - Generated Font Awesome regular font.
+|   |       +-- fa-solid-900-D0aA9rwL.ttf - Generated Font Awesome solid font.
+|   |       +-- fa-solid-900-CTAAxXor.woff2 - Generated Font Awesome solid font.
+|   |       +-- fa-v4compatibility-CCth-dXg.ttf - Generated legacy Font Awesome font.
+|   |       `-- fa-v4compatibility-C9RhG_FT.woff2 - Generated legacy Font Awesome font.
+|   |
+|   +-- public/
+|   |   |
+|   |   +-- index.html - Public HTML placeholder or asset.
+|   |   +-- vite.svg - Vite logo copied to the build.
+|   |   +-- mountain-landscape-nature-trees-lake-scenery-2-4K.jpg - Public landscape image.
+|   |   +-- nature-cloud-ocean-cliff-landscape-city-ultrahd-4k-hd-background-wallpaper-preview.jpg - Public cliff and ocean image.
+|   |   `-- the_old_hunter.jpg - Public themed image.
+|   |
+|   +-- server/
+|   |   |
+|   |   +-- app/ - Reserved placeholder for server application code.
+|   |   +-- scripts/ - Reserved placeholder for server utility scripts.
+|   |   `-- static/
+|   |       `-- heatmap.png - Static server or legacy heatmap image.
+|   |
+|   +-- src/
+|   |   |
+|   |   +-- App.jsx - Defines top-level application routes and composition.
+|   |   +-- main.jsx - React browser entry point.
+|   |   +-- index.css - Global application styles.
+|   |   |
+|   |   +-- assets/
+|   |   |   |
+|   |   |   +-- react.svg - React logo asset.
+|   |   |   `-- images/
+|   |   |       +-- appStore.png - App Store badge.
+|   |   |       +-- apple.png - Apple platform graphic.
+|   |   |       +-- BW.webp - Black-and-white themed image.
+|   |   |       +-- coverG.jpg - Cover artwork.
+|   |   |       +-- eldenChair.jpg - Elden-themed chair artwork.
+|   |   |       +-- eldenDragon.webp - Elden Dragon artwork.
+|   |   |       +-- eldenLord.webp - Elden Lord artwork.
+|   |   |       +-- eldenMoon.webp - Elden Moon artwork.
+|   |   |       +-- eldn.jpg - Elden-themed artwork.
+|   |   |       +-- erdtree.jpg - Erd-tree artwork.
+|   |   |       +-- firstCat.png - Cat-themed graphic.
+|   |   |       +-- flight.jpg - Flight-themed image.
+|   |   |       +-- flightTwo.jpg - Alternate flight-themed image.
+|   |   |       +-- fromsoftware.png - FromSoftware logo graphic.
+|   |   |       +-- godfrey.jpg - Godfrey-themed artwork.
+|   |   |       +-- goodCover.jpg - Cover artwork.
+|   |   |       +-- goodCover1.jpg - Cover artwork variant.
+|   |   |       +-- goodCover2.jpg - Cover artwork variant.
+|   |   |       +-- goodCovers.jpg - Multi-cover artwork.
+|   |   |       +-- googlePlay.png - Google Play badge.
+|   |   |       +-- lilly.jpg - Lilly-themed artwork.
+|   |   |       +-- luffys-resolve-under-the-night-sky_800.gif - Animated themed GIF.
+|   |   |       +-- luffys-resolve-under-the-night-sky_8008.gif - Alternate animated themed GIF.
+|   |   |       +-- malenia.jpg - Malenia artwork.
+|   |   |       +-- malenia.webp - Malenia artwork variant.
+|   |   |       +-- maleniaa.jpg - Additional Malenia artwork.
+|   |   |       +-- ps.jpg - PlayStation-themed image.
+|   |   |       +-- pslogo.png - PlayStation logo graphic.
+|   |   |       +-- redElden.jpg - Red Elden-themed artwork.
+|   |   |       +-- steam.jpg - Steam-themed artwork.
+|   |   |       +-- stupidCat.png - Cat-themed graphic.
+|   |   |       +-- symbol.jpg - Symbol artwork.
+|   |   |       +-- the_old_hunter.jpg - The Old Hunter artwork.
+|   |   |       +-- WB.jpg - Themed WB image.
+|   |   |       +-- windows.webp - Windows-themed artwork.
+|   |   |       +-- windows2.jpg - Alternate Windows-themed artwork.
+|   |   |       +-- xbox.jpg - Xbox-themed artwork.
+|   |   |       `-- xbx.png - Xbox logo graphic.
+|   |   |
+|   |   +-- components/ - Legacy component folder; reserved for shared components.
+|   |   +-- pages/ - Legacy page folder; feature pages now live under features/.
+|   |   +-- services/ - Legacy service folder; API clients now live in feature/shared folders.
+|   |   |
+|   |   +-- features/
+|   |   |   |
+|   |   |   +-- admin/
+|   |   |   |   +-- api/adminApi.js - PostgREST calls for admin entity management.
+|   |   |   |   +-- config/entityConfig.js - Defines admin entity fields and CRUD settings.
+|   |   |   |   `-- pages/AdminPanelPage.jsx - Administrative management dashboard.
+|   |   |   |
+|   |   |   +-- auth/
+|   |   |   |   `-- api/authApi.js - Login, registration, profile, and token API calls.
+|   |   |   |
+|   |   |   +-- booking/
+|   |   |   |   `-- api/bookingApi.js - Reservation and seat-booking API calls.
+|   |   |   |
+|   |   |   +-- flights/
+|   |   |   |   +-- api/flightsApi.js - Flight search and flight CRUD API calls.
+|   |   |   |   +-- components/FlightCard.jsx - Displays one flight result.
+|   |   |   |   +-- components/FlightSearchForm.jsx - Collects flight search criteria.
+|   |   |   |   `-- pages/FlightsPage.jsx - Displays search controls and paginated results.
+|   |   |   |
+|   |   |   +-- home/
+|   |   |   |   `-- pages/HomePage.jsx - Landing page and primary entry experience.
+|   |   |   |
+|   |   |   `-- reservations/
+|   |   |       +-- api/reservationsApi.js - Reservation listing and cancellation API calls.
+|   |   |       `-- pages/ReservedFlightsPage.jsx - Lists and manages user reservations.
+|   |   |
+|   |   `-- shared/
+|   |       +-- api/client.js - Configured Axios/PostgREST HTTP client.
+|   |       +-- components/Modal.jsx - Reusable modal dialog.
+|   |       +-- components/Navbar.jsx - Shared top navigation bar.
+|   |       +-- components/Pagination.jsx - Shared pagination controls.
+|   |       +-- constants/pagination.js - Shared pagination values.
+|   |       `-- styles/home.css - Shared landing-page styles.
+|   |
+|   +-- tests/
+|   |   +-- unit/.gitkeep - Placeholder for frontend unit tests.
+|   |   `-- integration/.gitkeep - Placeholder for frontend integration tests.
+|   |
+|   +-- index.html - Vite HTML entry document.
+|   +-- package.json - Frontend dependencies and npm scripts.
+|   +-- package-lock.json - Reproducible npm dependency lockfile.
+|   +-- vite.config.js - Vite development and build configuration.
+|   +-- eslint.config.js - ESLint validation rules.
+|   +-- README.md - Project overview, setup, architecture, and usage documentation.
+|   +-- directory-structure.txt - This project structure and file-purpose inventory.
+|   `-- node_modules/ - Installed npm dependencies and generated package files.
+|       +-- .bin/ - npm-generated executable links.
+|       +-- @esbuild/, @fortawesome/, @popperjs/, @react-aria/, @restart/, @types/, @vitejs/ - Scoped dependency packages.
+|       +-- bootstrap/, bootstrap-icons/, flatpickr/, react/, react-dom/, react-router-dom/, vite/ - Main UI and build packages.
+|       +-- axios/, date-fns/, formik/, jwt-decode/, yup/ - API, date, form, authentication, and validation packages.
+|       `-- Other directories - Remaining transitive npm dependencies.
+|   
+|-- package.json - Workspace-level npm dependency manifest.
+|-- package-lock.json - Workspace-level npm lockfile.
+`-- node_modules/ - Workspace-level installed dependencies.
+    `-- jwt-decode/ - JWT decoding dependency used by the workspace.
