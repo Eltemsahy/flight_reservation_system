@@ -1,27 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FlightCard from '../components/FlightCard';
 import Navbar from '../../../shared/components/Navbar';
 import { getFlights } from '../api/flightsApi';
 import Pagination from '../../../shared/components/Pagination';
 import { DEFAULT_PAGE_SIZE } from '../../../shared/constants/pagination';
+import { getErrorMessage } from '../../../shared/api/client';
+import type { Flight } from '../../../types';
 
 const Flights = () => {
-  const [flights, setFlights] = useState([]);
+  const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const [showAll, setShowAll] = useState(false);
   const [page, setPage] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
 
-  const fetchFlights = useCallback(async (controller) => {
+  const fetchFlights = useCallback(async (controller?: AbortController) => {
     try {
       setLoading(true);
       setError(null);
 
       // Extract params from URL
-      const filters = {};
+      const filters: Record<string, string | number> = {};
       if (!showAll) {
         for (const field of ['departure_code', 'destination_code', 'departure_date']) {
           const value = searchParams.get(field);
@@ -35,10 +37,10 @@ const Flights = () => {
       setFlights(response.data.slice(0, DEFAULT_PAGE_SIZE));
       setHasNextPage(response.data.length > DEFAULT_PAGE_SIZE);
     } catch (err) {
-      if (err.name === 'CanceledError') {
+      if (err instanceof Error && err.name === 'CanceledError') {
         return;
       }
-      setError(err.message || 'Failed to fetch flights');
+      setError(getErrorMessage(err, 'Failed to fetch flights'));
       setFlights([]);
       setHasNextPage(false);
     } finally {

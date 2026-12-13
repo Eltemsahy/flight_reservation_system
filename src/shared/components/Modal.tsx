@@ -1,4 +1,3 @@
-import React from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 const Modal = () => {
@@ -9,7 +8,7 @@ const Modal = () => {
         id="exampleModalToggle"
         aria-hidden="true"
         aria-labelledby="exampleModalToggleLabel"
-        tabIndex="-1"
+        tabIndex={-1}
       >
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">

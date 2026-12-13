@@ -9,7 +9,7 @@ A flight reservation application with a React frontend and a PostgreSQL database
 - **Seat Selection**: Interactive seat map for flight reservations
 - **Reservation Management**: View and manage booked flights
 - **Admin Panel**: Administrative functions for managing flights, passengers, and data
-- **Database API**: PostgREST exposes PostgreSQL tables, views and RPC functions directly to the frontend
+- **Database API**: A TypeScript Express API gateway forwards requests to PostgREST
 - **Database Security**: JWT authentication and row-level security are enforced in PostgreSQL
 - **Responsive Design**: Modern React UI with CSS styling
 
@@ -17,6 +17,7 @@ A flight reservation application with a React frontend and a PostgreSQL database
 
 ### Frontend
 
+- TypeScript
 - React 19
 - Vite (build tool)
 - React Router (routing)
@@ -25,9 +26,10 @@ A flight reservation application with a React frontend and a PostgreSQL database
 
 ### Backend
 
+- TypeScript / Node.js (Express API gateway)
 - PostgreSQL 16+
 - PostgREST 12.2.3
-- SQL schema, business logic and access policies
+- SQL schema, business logic and access policies (PostgreSQL remains the source of truth)
 
 ## Prerequisites
 
@@ -51,15 +53,16 @@ A flight reservation application with a React frontend and a PostgreSQL database
 
    The seeded admin account is `admin` / `Admin123`; change it after the first login.
 
-3. **Frontend Setup**
+3. **Install application dependencies**
 
    Open a separate PowerShell terminal at the project root, then run:
 
    ```bash
    npm install
+   npm --prefix Backend/application install
    ```
 
-   The frontend uses `http://localhost:3000` by default. Set `VITE_POSTGREST_URL` in a local Vite environment file if PostgREST is hosted elsewhere.
+   The frontend sends requests to `/api`; Vite forwards them to the TypeScript API on port `3001`, which forwards them to PostgREST on port `3000`. Set `POSTGREST_URL` for a different PostgREST address, `PORT` and `VITE_API_PROXY_TARGET` for a different local API port, or `VITE_API_URL=https://api.example.com/api` when the frontend and API are deployed on different origins.
 
 ## Architecture
 
@@ -68,33 +71,20 @@ API infrastructure, components, constants and styles under `src/shared/`.
 Feature API modules depend on the shared Axios client; UI components should use
 their feature's API module rather than calling PostgREST directly.
 
-PostgreSQL and PostgREST remain the running backend. The JavaScript folders in
-`Backend/application/` are scaffolding for a future modular application layer;
-they are not currently started by the project. Keep payment-provider,
-notification, and flight-data integrations on that server-side boundary. Never
-put provider secrets or direct provider calls in the Vite frontend.
+The frontend and application API are TypeScript. The API in
+`Backend/application/` is an Express gateway that forwards `/api/*` requests
+to PostgREST while preserving request methods, query parameters, and
+authorization headers. PostgreSQL and PostgREST remain the data and business
+logic layer; SQL, permissions, and row-level security are unchanged. Keep
+future payment, notification, and flight-data integrations on the server side,
+never in the Vite frontend.
 
 Flight search and Admin Panel lists use PostgREST `limit`/`offset` pagination.
 The UI fetches one extra row to determine whether a next page is available.
 
-### Future TypeScript Migration
-
-The frontend is currently JavaScript. If the project continues to grow, migrate
-incrementally rather than rewriting it all at once:
-
-1. Add TypeScript with JavaScript support enabled so `.js`/`.jsx` and
-   `.ts`/`.tsx` can coexist during the transition.
-2. Start with shared API code and define types for flight, passenger,
-   reservation, and pagination data.
-3. Convert feature modules and UI components a feature at a time, tightening
-   compiler checks as coverage improves.
-4. Add focused tests for booking and pagination as those areas are migrated.
-
-Keep SQL, CSS, and static assets unchanged. TypeScript checks compile-time
-contracts; it does not validate PostgREST responses at runtime. For stronger
-API guarantees, generate or maintain types from the database/API schema and
-consider runtime validation at important boundaries. The future
-`Backend/application/` scaffold has no JavaScript implementation to migrate yet.
+TypeScript does not validate PostgREST responses at runtime. Generate or
+maintain API types from the database schema and add runtime validation at
+important boundaries when stronger guarantees are needed.
 
 ## Running the Application
 
@@ -102,22 +92,26 @@ consider runtime validation at important boundaries. The future
 
    Start the PostgreSQL Windows service, then start PostgREST using the command in [Backend/README.md](Backend/README.md). Keep the PostgREST terminal open.
 
-2. **Start the Frontend**
+2. **Start the application API and frontend**
 
-   In a separate terminal at the project root, run:
+   With both dependency sets installed, run at the project root:
 
    ```bash
    npm run dev
    ```
 
+   This starts the TypeScript API and Vite together. PostgreSQL and PostgREST
+   must already be running.
+
 3. **Access the Application**
    - Frontend: http://localhost:5173
+   - TypeScript API health: http://localhost:3001/health
    - PostgREST API: http://localhost:3000
    - PostgreSQL: localhost:5432
 
 ## API Endpoints
 
-The PostgREST routes and RPC request bodies are documented in [Backend/README.md](Backend/README.md). The API root (`http://localhost:3000/`) returns its OpenAPI description.
+The PostgREST routes and RPC request bodies are documented in [Backend/README.md](Backend/README.md). Frontend requests go through `http://localhost:3001/api`; the direct PostgREST root (`http://localhost:3000/`) returns its OpenAPI description.
 
 ## Database Schema
 
@@ -141,9 +135,9 @@ The application uses the following main entities:
 flight-reservation-app/
 ├── Backend/
 │   ├── application/
-│   │   ├── src/modules/       # Future domain modules
-│   │   ├── src/integrations/  # Payment, notification and flight-data adapters
-│   │   └── tests/             # Future application-layer tests
+│   │   ├── src/app.ts         # Express API gateway and PostgREST proxy
+│   │   ├── src/index.ts       # TypeScript server entry point
+│   │   └── tests/             # API gateway tests
 │   ├── docker-compose.yml   # Optional PostgreSQL + PostgREST containers
 │   ├── postgrest.conf.example # Native PostgREST settings
 │   ├── 01_init.sql          # Roles and schemas
@@ -155,8 +149,8 @@ flight-reservation-app/
 │   ├── features/            # auth, flights, booking, reservations, admin, home
 │   ├── shared/              # API client, reusable UI, constants and styles
 │   ├── assets/              # Static assets
-│   ├── App.jsx              # Route composition
-│   └── main.jsx             # Frontend entry point
+│   ├── App.tsx              # Route composition
+│   └── main.tsx             # Frontend entry point
 ├── tests/
 │   ├── unit/                # Test scaffold; no tests added yet
 │   └── integration/         # Test scaffold; no tests added yet
@@ -167,7 +161,7 @@ flight-reservation-app/
 
 ## Checks and Tests
 
-Run the frontend checks from the project root:
+Run the TypeScript lint, tests, and production builds from the project root:
 
 ```bash
 npm run lint
@@ -175,9 +169,9 @@ npm test
 npm run build
 ```
 
-The test command uses Node's built-in test runner. Unit and integration test
-folders are in place, but no test cases have been added yet. GitHub Actions runs
-these checks on pushes and pull requests.
+`npm test` builds and runs the TypeScript API gateway tests for health checks
+and transparent request forwarding. GitHub Actions runs lint, tests, and both
+production builds on pushes and pull requests.
 
 ## Contributing
 

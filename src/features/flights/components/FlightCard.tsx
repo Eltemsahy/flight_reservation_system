@@ -1,19 +1,32 @@
-import React from 'react';
+import { useState, type FormEvent, type ChangeEvent } from 'react';
 import { format, formatDuration, intervalToDuration } from 'date-fns';
 import { Alert, Button, Form, Modal } from 'react-bootstrap';
 import { createPassenger, createReservation, getPassengers } from '../../booking/api/bookingApi';
 import { getAvailableSeats } from '../api/flightsApi';
+import { getErrorMessage } from '../../../shared/api/client';
+import type { Flight, Passenger, PassengerInput, Seat } from '../../../types';
 
-const FlightCard = ({ flight }) => {
-  const [showBooking, setShowBooking] = React.useState(false);
-  const [passengers, setPassengers] = React.useState([]);
-  const [seats, setSeats] = React.useState([]);
-  const [passengerId, setPassengerId] = React.useState('');
-  const [seatNumber, setSeatNumber] = React.useState('');
-  const [newPassenger, setNewPassenger] = React.useState({ name: '', email: '', phone_number: '', nationality: '' });
-  const [bookingError, setBookingError] = React.useState('');
-  const [saving, setSaving] = React.useState(false);
-  if (!flight || !flight.id) {
+interface FlightCardProps {
+  flight: Flight;
+}
+
+const passengerFields = ['name', 'email', 'phone_number', 'nationality'] as const;
+
+const FlightCard = ({ flight }: FlightCardProps) => {
+  const [showBooking, setShowBooking] = useState(false);
+  const [passengers, setPassengers] = useState<Passenger[]>([]);
+  const [seats, setSeats] = useState<Seat[]>([]);
+  const [passengerId, setPassengerId] = useState('');
+  const [seatNumber, setSeatNumber] = useState('');
+  const [newPassenger, setNewPassenger] = useState<PassengerInput>({
+    name: '',
+    email: '',
+    phone_number: '',
+    nationality: '',
+  });
+  const [bookingError, setBookingError] = useState('');
+  const [saving, setSaving] = useState(false);
+  if (flight.id === undefined) {
     return (
       <div className="card h-100 shadow-sm">
         <div className="card-body text-danger">
@@ -22,24 +35,25 @@ const FlightCard = ({ flight }) => {
       </div>
     );
   }
+  const flightId = flight.id;
 
-  const {
-    airline = {},
-    departure_airport = {},
-    destination_airport = {},
-    flight_number = 'N/A',
-    available_seats = 'N/A'
-  } = flight;
+  const airline = flight.airline;
+  const departureAirport = flight.departure_airport;
+  const destinationAirport = flight.destination_airport;
+  const flightNumber = flight.flight_number ?? 'N/A';
+  const availableSeats = flight.available_seats ?? 'N/A';
 
-  let departureTime, arrivalTime, duration;
+  let departureTime: Date | null = null;
+  let arrivalTime: Date | null = null;
+  let duration: ReturnType<typeof intervalToDuration> | undefined;
   try {
     departureTime = flight.departure_time ? new Date(flight.departure_time) : null;
     arrivalTime = flight.arrival_time ? new Date(flight.arrival_time) : null;
     if (departureTime && arrivalTime) {
       duration = intervalToDuration({ start: departureTime, end: arrivalTime });
     }
-  } catch (e) {
-    console.error('Date parsing error:', e);
+  } catch {
+    duration = undefined;
   }
   const handleReserve = async () => {
     try {
@@ -49,7 +63,7 @@ const FlightCard = ({ flight }) => {
       }
       const [passengerResponse, seatResponse] = await Promise.all([
         getPassengers(),
-        getAvailableSeats(flight.id),
+        getAvailableSeats(flightId),
       ]);
       setPassengers(passengerResponse.data);
       setSeats(seatResponse.data);
@@ -58,41 +72,43 @@ const FlightCard = ({ flight }) => {
       setBookingError('');
       setShowBooking(true);
     } catch (err) {
-      alert(`Could not prepare booking: ${err.message}`);
+      alert(`Could not prepare booking: ${getErrorMessage(err, 'Unknown error')}`);
     }
   };
 
-  const handleCreatePassenger = async (event) => {
+  const handleCreatePassenger = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setBookingError('');
     try {
       const { data } = await createPassenger(newPassenger);
       const createdPassenger = data[0];
+      if (!createdPassenger) {
+        throw new Error('Passenger creation returned no passenger');
+      }
       setPassengers((current) => [...current, createdPassenger]);
       setPassengerId(String(createdPassenger.id));
       setNewPassenger({ name: '', email: '', phone_number: '', nationality: '' });
     } catch (err) {
-      setBookingError(err.message);
+      setBookingError(getErrorMessage(err, 'Could not create passenger'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleBookingSubmit = async (event) => {
-    event.preventDefault();
+  const handleBookingSubmit = async () => {
     setSaving(true);
     setBookingError('');
     try {
       await createReservation({
         passenger_id: Number(passengerId),
-        flight_id: flight.id,
+        flight_id: flightId,
         seat_number: seatNumber,
       });
       setShowBooking(false);
       alert('Reservation successful.');
     } catch (err) {
-      setBookingError(err.message);
+      setBookingError(getErrorMessage(err, 'Could not create reservation'));
     } finally {
       setSaving(false);
     }
@@ -102,7 +118,7 @@ const FlightCard = ({ flight }) => {
     <div className="card h-100 shadow-sm">
       <div className="card-header bg-primary text-white">
         <h5 className="mb-0">
-          {airline?.name || 'Unknown Airline'} - {flight_number}
+          {airline?.name || 'Unknown Airline'} - {flightNumber}
         </h5>
       </div>
       <div className="card-body">
@@ -113,7 +129,7 @@ const FlightCard = ({ flight }) => {
               {departureTime ? format(departureTime, 'MMM d, yyyy h:mm a') : 'N/A'}
             </p>
             <p className="fw-bold">
-              {departure_airport.code || 'N/A'} ({departure_airport.name || 'N/A'})
+              {departureAirport?.code || 'N/A'} ({departureAirport?.name || 'N/A'})
             </p>
           </div>
           
@@ -130,14 +146,14 @@ const FlightCard = ({ flight }) => {
               {arrivalTime ? format(arrivalTime, 'MMM d, yyyy h:mm a') : 'N/A'}
             </p>
             <p className="fw-bold">
-              {destination_airport.code || 'N/A'} ({destination_airport.name || 'N/A'})
+              {destinationAirport?.code || 'N/A'} ({destinationAirport?.name || 'N/A'})
             </p>
           </div>
         </div>
         
         <div className="d-flex justify-content-between align-items-center">
         <span className="badge bg-secondary">
-          {available_seats !== 'N/A' ? `${available_seats} seats available` : 'N/A'}
+          {availableSeats !== 'N/A' ? `${availableSeats} seats available` : 'N/A'}
         </span>
         <button className="btn btn-sm btn-primary" onClick={handleReserve}>
           Book Now
@@ -146,7 +162,7 @@ const FlightCard = ({ flight }) => {
       </div>
       <Modal show={showBooking} onHide={() => setShowBooking(false)}>
         <Modal.Header closeButton>
-          <Modal.Title>Book {flight_number}</Modal.Title>
+          <Modal.Title>Book {flightNumber}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
             {bookingError && <Alert variant="danger">{bookingError}</Alert>}
@@ -164,13 +180,15 @@ const FlightCard = ({ flight }) => {
             )}
             {passengers.length === 0 && (
               <Form onSubmit={handleCreatePassenger}>
-                {['name', 'email', 'phone_number', 'nationality'].map((field) => (
+                {passengerFields.map((field) => (
                   <Form.Group className="mb-3" key={field}>
                     <Form.Label>{field.replace('_', ' ')}</Form.Label>
                     <Form.Control
                       type={field === 'email' ? 'email' : 'text'}
                       value={newPassenger[field]}
-                      onChange={(event) => setNewPassenger({ ...newPassenger, [field]: event.target.value })}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        setNewPassenger({ ...newPassenger, [field]: event.target.value })
+                      }
                       required
                     />
                   </Form.Group>

@@ -1,4 +1,12 @@
-const Pagination = ({ page, hasPrevious, hasNext, onPrevious, onNext }) => (
+interface PaginationProps {
+  page: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+}
+
+const Pagination = ({ page, hasPrevious, hasNext, onPrevious, onNext }: PaginationProps) => (
   <nav aria-label="Pagination" className="d-flex justify-content-center align-items-center gap-3 my-4">
     <button
       type="button"

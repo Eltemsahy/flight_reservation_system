@@ -25,11 +25,16 @@ flight reservation system/
 |   |   |
 |   |   `-- application/
 |   |       |
-|   |       +-- README.md - Documents the future application-server architecture.
+|   |       +-- README.md - Documents the TypeScript API gateway.
+|   |       +-- package.json - Backend runtime and development dependencies.
+|   |       +-- package-lock.json - Reproducible backend dependency lockfile.
+|   |       +-- tsconfig.json - Strict TypeScript compiler settings.
 |   |       |
 |   |       +-- src/
 |   |       |   |
-|   |       |   +-- modules/
+|   |       |   +-- app.ts - Express health endpoint and PostgREST proxy.
+|   |       |   +-- index.ts - TypeScript API server entry point.
+|   |       |   `-- modules/
 |   |       |   |   +-- admin/.gitkeep - Placeholder for future admin workflows.
 |   |       |   |   +-- auth/.gitkeep - Placeholder for future authentication workflows.
 |   |       |   |   +-- bookings/.gitkeep - Placeholder for future booking workflows.
@@ -42,6 +47,7 @@ flight reservation system/
 |   |       |       `-- payments/providers/.gitkeep - Placeholder for payment provider adapters.
 |   |       |
 |   |       `-- tests/
+|   |           +-- server.test.ts - API health and PostgREST proxy tests.
 |   |           +-- unit/.gitkeep - Placeholder for application unit tests.
 |   |           `-- integration/.gitkeep - Placeholder for application integration tests.
 |   |
@@ -54,7 +60,7 @@ flight reservation system/
 |   |   +-- the_old_hunter.jpg - Built themed image.
 |   |   `-- assets/
 |   |       +-- index-C2I8s3hn.css - Generated production stylesheet.
-|   |       +-- index-e8R8Hte3.js - Generated production JavaScript bundle.
+|   |       +-- index-BoPwXm07.js - Generated production JavaScript bundle.
 |   |       +-- bootstrap-icons-BOrJxbIo.woff - Generated Bootstrap Icons font.
 |   |       +-- bootstrap-icons-BtvjY1KL.woff2 - Generated Bootstrap Icons font.
 |   |       +-- fa-brands-400-D1LuMI3I.ttf - Generated Font Awesome brand font.
@@ -83,8 +89,9 @@ flight reservation system/
 |   |
 |   +-- src/
 |   |   |
-|   |   +-- App.jsx - Defines top-level application routes and composition.
-|   |   +-- main.jsx - React browser entry point.
+|   |   +-- App.tsx - Defines top-level application routes and composition.
+|   |   +-- main.tsx - React browser entry point.
+|   |   +-- types.ts - Shared frontend domain and API types.
 |   |   +-- index.css - Global application styles.
 |   |   |
 |   |   +-- assets/
@@ -137,35 +144,35 @@ flight reservation system/
 |   |   +-- features/
 |   |   |   |
 |   |   |   +-- admin/
-|   |   |   |   +-- api/adminApi.js - PostgREST calls for admin entity management.
-|   |   |   |   +-- config/entityConfig.js - Defines admin entity fields and CRUD settings.
-|   |   |   |   `-- pages/AdminPanelPage.jsx - Administrative management dashboard.
+|   |   |   |   +-- api/adminApi.ts - Admin API client methods.
+|   |   |   |   +-- config/entityConfig.ts - Defines admin entity fields and CRUD settings.
+|   |   |   |   `-- pages/AdminPanelPage.tsx - Administrative management dashboard.
 |   |   |   |
 |   |   |   +-- auth/
-|   |   |   |   `-- api/authApi.js - Login, registration, profile, and token API calls.
+|   |   |   |   `-- api/authApi.ts - Login, registration, profile, and token API calls.
 |   |   |   |
 |   |   |   +-- booking/
-|   |   |   |   `-- api/bookingApi.js - Reservation and seat-booking API calls.
+|   |   |   |   `-- api/bookingApi.ts - Reservation and seat-booking API calls.
 |   |   |   |
 |   |   |   +-- flights/
-|   |   |   |   +-- api/flightsApi.js - Flight search and flight CRUD API calls.
-|   |   |   |   +-- components/FlightCard.jsx - Displays one flight result.
-|   |   |   |   +-- components/FlightSearchForm.jsx - Collects flight search criteria.
-|   |   |   |   `-- pages/FlightsPage.jsx - Displays search controls and paginated results.
+|   |   |   |   +-- api/flightsApi.ts - Flight search and flight CRUD API calls.
+|   |   |   |   +-- components/FlightCard.tsx - Displays one flight result.
+|   |   |   |   +-- components/FlightSearchForm.tsx - Collects flight search criteria.
+|   |   |   |   `-- pages/FlightsPage.tsx - Displays search controls and paginated results.
 |   |   |   |
 |   |   |   +-- home/
-|   |   |   |   `-- pages/HomePage.jsx - Landing page and primary entry experience.
+|   |   |   |   `-- pages/HomePage.tsx - Landing page and primary entry experience.
 |   |   |   |
 |   |   |   `-- reservations/
-|   |   |       +-- api/reservationsApi.js - Reservation listing and cancellation API calls.
-|   |   |       `-- pages/ReservedFlightsPage.jsx - Lists and manages user reservations.
+|   |   |       +-- api/reservationsApi.ts - Reservation listing and cancellation API calls.
+|   |   |       `-- pages/ReservedFlightsPage.tsx - Lists and manages user reservations.
 |   |   |
 |   |   `-- shared/
-|   |       +-- api/client.js - Configured Axios/PostgREST HTTP client.
-|   |       +-- components/Modal.jsx - Reusable modal dialog.
-|   |       +-- components/Navbar.jsx - Shared top navigation bar.
-|   |       +-- components/Pagination.jsx - Shared pagination controls.
-|   |       +-- constants/pagination.js - Shared pagination values.
+|   |       +-- api/client.ts - Configured Axios/API gateway HTTP client.
+|   |       +-- components/Modal.tsx - Reusable modal dialog.
+|   |       +-- components/Navbar.tsx - Shared top navigation bar.
+|   |       +-- components/Pagination.tsx - Shared pagination controls.
+|   |       +-- constants/pagination.ts - Shared pagination values.
 |   |       `-- styles/home.css - Shared landing-page styles.
 |   |
 |   +-- tests/
@@ -174,8 +181,9 @@ flight reservation system/
 |   |
 |   +-- index.html - Vite HTML entry document.
 |   +-- package.json - Frontend dependencies and npm scripts.
-|   +-- package-lock.json - Reproducible npm dependency lockfile.
-|   +-- vite.config.js - Vite development and build configuration.
+|   +-- package-lock.json - Reproducible frontend dependency lockfile.
+|   +-- vite.config.ts - Vite development proxy and build configuration.
+|   +-- tsconfig.json - Strict frontend TypeScript compiler settings.
 |   +-- eslint.config.js - ESLint validation rules.
 |   +-- README.md - Project overview, setup, architecture, and usage documentation.
 |   +-- directory-structure.txt - This project structure and file-purpose inventory.

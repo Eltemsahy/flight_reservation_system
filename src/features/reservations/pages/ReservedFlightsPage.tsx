@@ -1,12 +1,14 @@
-import { React, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from "../../../shared/components/Navbar";
 import { cancelReservation, getMyFlights } from '../api/reservationsApi';
 import { logoutUser } from '../../auth/api/authApi';
+import { getErrorMessage } from '../../../shared/api/client';
+import type { ReservedFlight } from '../../../types';
 
 const ReservedFlights = () => {
-  const [flights, setFlights] = useState([]);
+  const [flights, setFlights] = useState<ReservedFlight[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const fetchUserFlights = async () => {
       try {
@@ -19,11 +21,12 @@ const ReservedFlights = () => {
         const response = await getMyFlights();
         setFlights(response.data);
       } catch (err) {
-        if (err.message.includes('authentication') || err.message.includes('token')) {
+        const message = getErrorMessage(err, 'Failed to fetch flights');
+        if (message.includes('authentication') || message.includes('token')) {
           logoutUser();
           setError('Your session has expired. Please sign in again.');
         } else {
-          setError(err.message || 'Failed to fetch flights');
+          setError(message);
         }
       } finally {
         setLoading(false);
@@ -33,26 +36,26 @@ const ReservedFlights = () => {
     fetchUserFlights();
   }, []);
 
-  const handleCancelReservation = async (reservationId) => {
+  const handleCancelReservation = async (reservationId: number) => {
     try {
       await cancelReservation(reservationId);
       setFlights(flights.filter(flight => flight.reservation_id !== reservationId));
     } catch (err) {
-      setError(err.message || 'Failed to cancel reservation');
+      setError(getErrorMessage(err, 'Failed to cancel reservation'));
     }
   };
 
-  const calculateTotalDuration = (departureTime, arrivalTime) => {
+  const calculateTotalDuration = (departureTime: string, arrivalTime: string) => {
     const dep = new Date(departureTime);
     const arr = new Date(arrivalTime);
-    const duration = arr - dep;
+    const duration = arr.getTime() - dep.getTime();
     const hours = Math.floor(duration / (1000 * 60 * 60));
     const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
     return `${hours}h ${minutes}m`;
   };
 
-  const formatDate = (dateString) => {
-    const options = { 
+  const formatDate = (dateString: string) => {
+    const options: Intl.DateTimeFormatOptions = { 
       weekday: 'short', 
       year: 'numeric', 
       month: 'short', 
@@ -119,14 +122,14 @@ const ReservedFlights = () => {
                       </div>
                     </div>
                     <div className="col-md-2">
-                      {formatDate(flight.departure_time)}
+                      {formatDate(flight.departure_time ?? '')}
                       <div className="small">Terminal {flight.terminal}, Gate {flight.gate}</div>
                     </div>
                     <div className="col-md-2">
-                      {formatDate(flight.arrival_time)}
+                      {formatDate(flight.arrival_time ?? '')}
                     </div>
                     <div className="col-md-2">
-                      {calculateTotalDuration(flight.departure_time, flight.arrival_time)}
+                      {calculateTotalDuration(flight.departure_time ?? '', flight.arrival_time ?? '')}
                     </div>
                     <div className="col-md-1">
                     <button
@@ -157,7 +160,9 @@ const ReservedFlights = () => {
                     <h5>Next Flight:</h5>
                     <h5>
                       {flights.length > 0 
-                        ? formatDate(Math.min(...flights.map(f => new Date(f.departure_time))))
+                        ? formatDate(new Date(Math.min(...flights.map((flight) =>
+                            new Date(flight.departure_time ?? '').getTime()
+                          ))).toISOString())
                         : 'None'}
                     </h5>
                   </div>

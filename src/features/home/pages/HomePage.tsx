@@ -1,7 +1,6 @@
-import React from 'react';
 import Navbar from "../../../shared/components/Navbar";
 import FlightSearchForm from '../../flights/components/FlightSearchForm';
-import { Dropdown, Card, CardGroup, Carousel, Ratio, Accordion, Container, Row, Col, Button, Form, InputGroup, } from 'react-bootstrap';
+import { Card, CardGroup, Carousel, Accordion, Container, Row, Col, Button, Form, InputGroup } from 'react-bootstrap';
 import "../../../shared/styles/home.css";
 import {
   FaPlane, FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn, FaEnvelope, FaPhoneAlt, FaMapMarkerAlt, } from "react-icons/fa";

@@ -1,13 +1,15 @@
-# Application-layer scaffold
+# TypeScript application API
 
-This folder is a JavaScript-only starting point for application workflows that
-should not live in React or provider-specific code. The current running API is
-still PostgreSQL plus PostgREST; no application server or third-party adapter
-is implemented here yet.
+This folder contains the TypeScript Express API gateway. It exposes `/health`
+and proxies `/api/*` requests to PostgREST, forwarding the HTTP method, query
+string, request body, and authorization headers. PostgreSQL and PostgREST
+remain responsible for persistence, SQL business logic, and row-level security.
 
-Keep future code organized by domain under `src/modules/`. Put external-service
-clients behind adapters under `src/integrations/`, and call those adapters from
-domain workflows rather than from UI components or database triggers.
+Run `npm install` here once, then use `npm run dev` for the watcher,
+`npm run build` to compile to `dist/`, `npm start` to run the compiled server,
+and `npm test` for gateway tests. `POSTGREST_URL`, `PORT`, and
+`FRONTEND_ORIGIN` configure the upstream API, listen port, and allowed browser
+origin respectively.
 
 Payment credentials and webhook secrets must remain server-side and be supplied
 through deployment environment configuration. Provider calls should be

@@ -1,20 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import flatpickr from 'flatpickr';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'flatpickr/dist/flatpickr.min.css';
 import { useNavigate } from 'react-router-dom';
 import { getAirports } from '../api/flightsApi';
+import type { Airport } from '../../../types';
+
+interface SearchParameters {
+  departure_code: string;
+  destination_code: string;
+  departure_date: string;
+  travellers: number;
+  class_type: string;
+}
 
 const FlightSearchForm = () => {
-  const [searchParams, setSearchParams] = useState({
+  const [searchParams, setSearchParams] = useState<SearchParameters>({
     departure_code: '',
     destination_code: '',
     departure_date: '',
     travellers: 1,
     class_type: 'economy'
   });
-  const [airports, setAirports] = useState([]);
+  const [airports, setAirports] = useState<Airport[]>([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -31,10 +40,11 @@ const FlightSearchForm = () => {
     fetchAirports();
 
     // Initialize date picker (single date mode)
-    const datePicker = flatpickr("#DatePicker", {
+    const datePickerElement = document.querySelector<HTMLInputElement>('#DatePicker');
+    const datePicker = datePickerElement && flatpickr(datePickerElement, {
       dateFormat: "Y-m-d",
       locale: "en",
-      onChange: (selectedDates) => {
+      onChange: (selectedDates: Date[]) => {
         if (selectedDates.length === 1) {
           setSearchParams(prev => ({
             ...prev,
@@ -45,7 +55,7 @@ const FlightSearchForm = () => {
     });
 
     return () => {
-      datePicker.destroy();
+      datePicker?.destroy();
     };
   }, []);
 
@@ -57,21 +67,21 @@ const FlightSearchForm = () => {
     }));
   };
 
-  const handleSelectAirport = (type, code) => {
+  const handleSelectAirport = (type: 'from' | 'to', code: string) => {
     setSearchParams(prev => ({
       ...prev,
       [type === 'from' ? 'departure_code' : 'destination_code']: code
     }));
   };
 
-  const handleSelectClass = (classType) => {
+  const handleSelectClass = (classType: string) => {
     setSearchParams(prev => ({
       ...prev,
       class_type: classType.toLowerCase()
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
 
@@ -86,7 +96,7 @@ const FlightSearchForm = () => {
     setLoading(false);
   };
 
-  const getSelectedAirportName = (code, isDeparture = true) => {
+  const getSelectedAirportName = (code: string, isDeparture = true) => {
     if (!code) return isDeparture ? 'From?' : 'To?';
     const airport = airports.find(a => a.code === code);
     return airport ? `${airport.code} (${airport.country?.code || ''})` : code;

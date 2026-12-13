@@ -1,3 +1,5 @@
+import type { AdminEntityKey, EntityConfiguration } from '../../../types';
+
 export const entityConfig = {
   countries: {
     fields: ['code', 'name', 'continent', 'official_language', 'is_schengen_zone_member'],
@@ -37,4 +39,4 @@ export const entityConfig = {
     required: ['username', 'email'],
     endpoint: '/users'
   }
-};
+} satisfies Record<AdminEntityKey, EntityConfiguration>;

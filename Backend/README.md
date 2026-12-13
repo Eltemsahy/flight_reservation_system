@@ -1,7 +1,8 @@
 # Flight Reservation System - SQL backend
 
 **PostgreSQL** holds the schema, business rules, authentication and permissions.
-**PostgREST** exposes the `api` schema directly as a REST API; there is no Python backend.
+**PostgREST** exposes the `api` schema directly as a REST API. A TypeScript
+Express gateway forwards frontend API requests to PostgREST.
 
 ## Local Windows Setup (No Docker)
 
@@ -52,7 +53,16 @@ $env:PGRST_JWT_SECRET = $secrets.JWT_SECRET
 postgrest .\postgrest.conf.example
 ```
 
-The API is at `http://localhost:3000`; the React app uses that address by default. To verify it, open `http://localhost:3000/flight_details` in a browser.
+PostgREST is available at `http://localhost:3000`. The frontend uses the
+TypeScript API gateway on `http://localhost:3001`, which proxies `/api/*` to
+PostgREST. To run the application server and Vite together, install both
+dependency sets from the project root and run `npm run dev`. To verify
+PostgREST directly, open `http://localhost:3000/flight_details`; to verify the
+TypeScript server, open `http://localhost:3001/health`.
+
+The gateway can be configured with `POSTGREST_URL` (defaults to
+`http://localhost:3000`), `PORT` (defaults to `3001`), and `FRONTEND_ORIGIN`
+(defaults to `http://localhost:5173`).
 
 The database scripts are initialization scripts, not migrations. To reset a local database, first back up anything you need, then drop and recreate the `flights` database and run the scripts again.
 

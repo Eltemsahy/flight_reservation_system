@@ -1,20 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from "react-router-dom";
 import { Dropdown, Offcanvas, Button, Modal, Alert, Tabs, Tab, Form } from 'react-bootstrap';
-import * as formik from 'formik';
+import { Formik, type FormikHelpers } from 'formik';
 import * as yup from 'yup';
 import { loginUser, registerUser, getUserProfile, logoutUser } from '../../features/auth/api/authApi';
+import { getErrorMessage } from '../api/client';
+
+interface LoginValues {
+  username: string;
+  password: string;
+}
+
+interface RegisterValues extends LoginValues {
+  email: string;
+  confirmPassword: string;
+}
 
 const Navbar = () => {
   // State management
   const [showOffcanvas, setShowOffcanvas] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [activeTab, setActiveTab] = useState('login');
-  const [authError, setAuthError] = useState(null);
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+  const [authError, setAuthError] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
-  // Form validation schemas
-  const { Formik } = formik;
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
 
   const loginSchema = yup.object().shape({
     username: yup.string().required('Username is required'),
@@ -37,7 +46,7 @@ const Navbar = () => {
         'Password must contain at least one uppercase, lowercase, and number'
       ),
     confirmPassword: yup.string()
-      .oneOf([yup.ref('password'), null], 'Passwords must match')
+      .oneOf([yup.ref('password')], 'Passwords must match')
       .required('Please confirm your password')
   });
 
@@ -51,20 +60,26 @@ const Navbar = () => {
       .catch(() => logoutUser());
   }, []);
 
-  const handleLogin = async (values, { setSubmitting }) => {
+  const handleLogin = async (
+    values: LoginValues,
+    { setSubmitting }: FormikHelpers<LoginValues>,
+  ) => {
     try {
       const response = await loginUser(values.username, values.password);
       setIsLoggedIn(true);
       setCurrentUser(response.username);
       setShowAuthModal(false);
     } catch (error) {
-      setAuthError(error.message || 'Invalid credentials');
+      setAuthError(getErrorMessage(error, 'Invalid credentials'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleRegister = async (values, { setSubmitting }) => {
+  const handleRegister = async (
+    values: RegisterValues,
+    { setSubmitting }: FormikHelpers<RegisterValues>,
+  ) => {
     try {
       await registerUser({
         username: values.username,
@@ -76,7 +91,7 @@ const Navbar = () => {
       setCurrentUser(response.username);
       setShowAuthModal(false);
     } catch (error) {
-      setAuthError(error.message || 'Registration failed. Please try again.');
+      setAuthError(getErrorMessage(error, 'Registration failed. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -180,8 +195,9 @@ const Navbar = () => {
             
             <Tabs
               activeKey={activeTab}
-              onSelect={(k) => {
-                setActiveTab(k);
+              onSelect={(key) => {
+                if (key !== 'login' && key !== 'register') return;
+                setActiveTab(key);
                 setAuthError(null);
               }}
               className="mb-3"

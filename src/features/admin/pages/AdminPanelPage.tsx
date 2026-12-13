@@ -1,5 +1,4 @@
-// AdminPanel.jsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { Tab, Tabs, Table, Button, Modal, Form, Alert } from 'react-bootstrap';
 import { listAdminResource, createAdminResource, updateAdminResource, deleteAdminResource, createAdminUser } from '../api/adminApi';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -7,16 +6,18 @@ import Navbar from '../../../shared/components/Navbar';
 import Pagination from '../../../shared/components/Pagination';
 import { ADMIN_PAGE_SIZE } from '../../../shared/constants/pagination';
 import { entityConfig } from '../config/entityConfig';
+import { getErrorMessage } from '../../../shared/api/client';
+import type { AdminEntityKey, AdminResource } from '../../../types';
 
 const AdminPanel = () => {
-  const [activeTab, setActiveTab] = useState('countries');
+  const [activeTab, setActiveTab] = useState<AdminEntityKey>('countries');
   const [showModal, setShowModal] = useState(false);
-  const [modalData, setModalData] = useState({});
-  const [formData, setFormData] = useState({});
-  const [items, setItems] = useState([]);
+  const [modalData, setModalData] = useState<AdminResource>({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
+  const [items, setItems] = useState<AdminResource[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
@@ -29,7 +30,7 @@ const AdminPanel = () => {
       setLoading(true);
       setError(null);
       try {
-        const params = {
+        const params: Record<string, string | number> = {
           limit: ADMIN_PAGE_SIZE + 1,
           offset: page * ADMIN_PAGE_SIZE,
         };
@@ -44,7 +45,7 @@ const AdminPanel = () => {
         if (!isCurrentRequest) return;
         setItems([]);
         setHasNextPage(false);
-        setError(`Failed to fetch ${activeTab}: ${err.message}`);
+        setError(`Failed to fetch ${activeTab}: ${getErrorMessage(err, 'Unknown error')}`);
       } finally {
         if (isCurrentRequest) setLoading(false);
       }
@@ -56,11 +57,13 @@ const AdminPanel = () => {
     };
   }, [activeTab, searchTerm, page, reloadKey]);
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    let newValue = value;
-    if (type === 'checkbox') {
-      newValue = checked;
+  const handleInputChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value, type } = e.currentTarget;
+    let newValue: string | boolean = value;
+    if (e.currentTarget instanceof HTMLInputElement && type === 'checkbox') {
+      newValue = e.currentTarget.checked;
     }
     // Convert datetime-local to ISO string with seconds
     else if (type === 'datetime-local' && value) {
@@ -73,50 +76,54 @@ const AdminPanel = () => {
     });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
 
     // Remove empty fields and convert types as needed
     const config = entityConfig[activeTab];
-    const dataToSend = {};
-    config.fields.forEach(field => {
+    const dataToSend: Record<string, unknown> = {};
+    for (const field of config.fields) {
       if (formData[field] !== undefined && formData[field] !== '') {
         let value = formData[field];
         
         // Type conversion based on entity and field
         if (activeTab === 'flights') {
           if (['total_seats', 'airline_id', 'days_of_operation'].includes(field)) {
-            value = parseInt(value, 10);
-            if (isNaN(value)) {
+            const parsedValue = parseInt(String(value), 10);
+            if (Number.isNaN(parsedValue)) {
               setError(`Invalid number for ${field}`);
               return;
             }
+            value = parsedValue;
           }
         } else if (activeTab === 'airports') {
           if (field === 'number_of_terminals') {
-            value = parseInt(value, 10);
-            if (isNaN(value)) {
+            const parsedValue = parseInt(String(value), 10);
+            if (Number.isNaN(parsedValue)) {
               setError(`Invalid number for ${field}`);
               return;
             }
+            value = parsedValue;
           }
         } else if (activeTab === 'airlines') {
           if (field === 'year_founded') {
-            value = parseInt(value, 10);
-            if (isNaN(value)) {
+            const parsedValue = parseInt(String(value), 10);
+            if (Number.isNaN(parsedValue)) {
               setError(`Invalid number for ${field}`);
               return;
             }
+            value = parsedValue;
           }
         } else if (activeTab === 'promotions') {
           if (['discount_percentage', 'min_purchase', 'max_discount', 'usage_limit'].includes(field)) {
-            value = parseFloat(value);
-            if (isNaN(value)) {
+            const parsedValue = parseFloat(String(value));
+            if (Number.isNaN(parsedValue)) {
               setError(`Invalid number for ${field}`);
               return;
             }
+            value = parsedValue;
           }
         } else if (activeTab === 'passengers') {
           if (field === 'is_vip') {
@@ -135,7 +142,7 @@ const AdminPanel = () => {
         
         dataToSend[field] = value;
       }
-    });
+    }
     try {
       // Use correct identifier for PUT/DELETE
       const identifierField = activeTab === 'countries' || activeTab === 'airports'
@@ -152,7 +159,7 @@ const AdminPanel = () => {
           role: dataToSend.role || 'User',
         });
         setSuccess('User created successfully');
-      } else if (identifier) {
+      } else if (typeof identifier === 'string' || typeof identifier === 'number') {
         if (activeTab === 'users') delete dataToSend.password;
         await updateAdminResource(entityConfig[activeTab].endpoint, identifierField, identifier, dataToSend);
         setSuccess(`${activeTab.slice(0, -1)} updated successfully`);
@@ -163,19 +170,19 @@ const AdminPanel = () => {
       setReloadKey((currentKey) => currentKey + 1);
       setShowModal(false);
     } catch (err) {
-        setError(`Operation failed: ${err.response?.data?.message || err.response?.data?.details || err.message}`);
+        setError(`Operation failed: ${getErrorMessage(err, 'Unknown error')}`);
       }
   };
   
 
 
-  const handleEdit = (item) => {
+  const handleEdit = (item: AdminResource) => {
     setModalData(item);
     setFormData(item);
     setShowModal(true);
   };
 
-  const handleDelete = async (item) => {
+  const handleDelete = async (item: AdminResource) => {
     if (window.confirm('Are you sure you want to delete this item?')) {
       try {
         const identifierField = activeTab === 'countries' || activeTab === 'airports'
@@ -183,11 +190,15 @@ const AdminPanel = () => {
           : activeTab === 'promotions'
             ? 'promo_id'
             : 'id';
-        await deleteAdminResource(entityConfig[activeTab].endpoint, identifierField, item[identifierField]);
+        const identifier = item[identifierField];
+        if (typeof identifier !== 'string' && typeof identifier !== 'number') {
+          throw new Error(`Missing identifier for ${activeTab}`);
+        }
+        await deleteAdminResource(entityConfig[activeTab].endpoint, identifierField, identifier);
         setSuccess(`${activeTab.slice(0, -1)} deleted successfully`);
         setReloadKey((currentKey) => currentKey + 1);
       } catch (err) {
-        setError(`Delete failed: ${err.response?.data?.detail || err.message}`);
+        setError(`Delete failed: ${getErrorMessage(err, 'Unknown error')}`);
       }
     }
   };
@@ -215,15 +226,15 @@ const AdminPanel = () => {
         </thead>
         <tbody>
           {items.map(item => (
-            <tr key={item.id || item.code || item.promo_id}>
-              {activeTab === 'airlines' && <td>{item.id}</td>}
+          <tr key={String(item.id ?? item.code ?? item.promo_id)}>
+              {activeTab === 'airlines' && <td>{String(item.id ?? '')}</td>}
               {entityConfig[activeTab].fields.map(field => (
                 <td key={field}>
-                  {typeof item[field] === 'boolean' ? 
-                    (item[field] ? 'Yes' : 'No') : 
-                    (field.endsWith('_time') || field.endsWith('_date')) ? 
-                    new Date(item[field]).toLocaleString() : 
-                    item[field]}
+                  {typeof item[field] === 'boolean'
+                    ? (item[field] ? 'Yes' : 'No')
+                    : (field.endsWith('_time') || field.endsWith('_date')) && item[field]
+                      ? new Date(String(item[field])).toLocaleString()
+                      : String(item[field] ?? '')}
                 </td>
               ))}
               <td>
@@ -267,7 +278,7 @@ const AdminPanel = () => {
                 ) : field === 'role' ? (
                   <Form.Select
                     name="role"
-                    value={formData.role || 'User'}
+                    value={String(formData.role || 'User')}
                     onChange={handleInputChange}
                     required={config.required.includes(field)}
                   >
@@ -278,7 +289,7 @@ const AdminPanel = () => {
                   <Form.Control
                     type="password"
                     name="password"
-                    value={formData[field] || ''}
+                    value={String(formData[field] || '')}
                     onChange={handleInputChange}
                     required={!modalData.id && config.required.includes(field)}
                   />
@@ -286,7 +297,7 @@ const AdminPanel = () => {
                   <Form.Control
                     type="datetime-local"
                     name={field}
-                    value={formData[field] ? new Date(formData[field]).toISOString().slice(0, 16) : ''}
+                    value={formData[field] ? new Date(String(formData[field])).toISOString().slice(0, 16) : ''}
                     onChange={handleInputChange}
                     required={config.required.includes(field)}
                   />
@@ -294,7 +305,7 @@ const AdminPanel = () => {
                   <Form.Control
                     type="text"
                     name={field}
-                    value={formData[field] || ''}
+                    value={String(formData[field] || '')}
                     onChange={handleInputChange}
                     required={config.required.includes(field)}
                   />
@@ -307,7 +318,7 @@ const AdminPanel = () => {
                 <Form.Control
                   type="password"
                   name="password"
-                  value={formData.password || ''}
+                  value={String(formData.password || '')}
                   onChange={handleInputChange}
                   minLength={8}
                   required
@@ -339,8 +350,8 @@ const AdminPanel = () => {
       <Tabs
         activeKey={activeTab}
         onSelect={(key) => {
-          if (!key) return;
-          setActiveTab(key);
+          if (!key || !Object.hasOwn(entityConfig, key)) return;
+          setActiveTab(key as AdminEntityKey);
           setPage(0);
           if (key !== 'users') setSearchTerm('');
         }}
